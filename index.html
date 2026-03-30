@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hitman System</title>
+
+<style>
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Courier New, monospace;
+    color: #00ff00;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    flex-direction: column;
+    text-align: center;
+    overflow: hidden;
+    background: black;
+}
+
+/* فيديو */
+#bg-video {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -1;
+}
+
+/* صورة */
+.circular {
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #00ff00;
+    box-shadow: 0 0 20px #00ff00;
+}
+
+/* نص */
+.title {
+    font-size: 2.5em;
+    color: white;
+    text-shadow: 0 0 10px red;
+    margin-top: 15px;
+}
+
+/* معلومات */
+.info {
+    margin-top: 20px;
+    font-size: 1.2em;
+}
+
+/* زر */
+button {
+    margin-top: 15px;
+    padding: 10px 15px;
+    cursor: pointer;
+    font-weight: bold;
+    background: #00ff00;
+    border: none;
+    border-radius: 6px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- فيديو -->
+<video autoplay muted loop id="bg-video">
+    <source src="https://files.catbox.moe/avnfpl.mp4" type="video/mp4">
+</video>
+
+<!-- صورة -->
+<img src="https://files.catbox.moe/npxj1n.jpg" class="circular">
+
+<div class="title">Visitor Scanner</div>
+
+<!-- معلومات -->
+<div class="info">
+IP: <span id="ip">Loading...</span><br>
+City: <span id="city">Loading...</span><br>
+VPN: <span id="vpn">Checking...</span><br>
+Proxy: <span id="proxy">Checking...</span><br>
+Risk: <span id="risk">Checking...</span>
+</div>
+
+<!-- صوت -->
+<audio id="bg-audio" loop>
+    <source src="https://files.catbox.moe/ab99qe.mp3" type="audio/mpeg">
+</audio>
+
+<!-- زر -->
+<button onclick="startAll()">Start</button>
+
+<script>
+let userData = {};
+let riskData = {};
+
+function startAll() {
+    document.getElementById("bg-audio").play();
+
+    // جلب IP
+    fetch('https://ipinfo.io/json')
+    .then(res => res.json())
+    .then(data => {
+        userData = data;
+
+        document.getElementById("ip").textContent = data.ip;
+        document.getElementById("city").textContent = data.city;
+
+        // فحص VPN
+        return fetch(`https://ipapi.is/${data.ip}`);
+    })
+    .then(res => res.json())
+    .then(risk => {
+        riskData = risk;
+
+        document.getElementById("vpn").textContent = risk.is_vpn ? "Yes 🚨" : "No ✅";
+        document.getElementById("proxy").textContent = risk.is_proxy ? "Yes 🚨" : "No ✅";
+        document.getElementById("risk").textContent = risk.risk || "Unknown";
+
+        sendWebhook();
+    });
+}
+
+// ارسال ويبهوك
+function sendWebhook() {
+    fetch("https://canary.discord.com/api/webhooks/1488197677857374429/10TklEC7tgkGeNxm-dtkEm694ZMX9CpYSVUz_sGZstAVmtiigWuRafFTWs0GPOsOvZ7j", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            embeds: [{
+                title: "📡 Visitor Info",
+                color: 65280,
+                description: `
+**IP Address:** ${userData.ip}
+**City:** ${userData.city}
+**Time:** ${new Date().toLocaleString()}
+
+🌍 **Browser:** ${navigator.userAgent}
+💻 **OS:** ${navigator.platform}
+🖥️ **Resolution:** ${screen.width}x${screen.height}
+
+🛡️ **VPN:** ${riskData.is_vpn ? "Yes 🚨" : "No ✅"}
+🔐 **Proxy:** ${riskData.is_proxy ? "Yes 🚨" : "No ✅"}
+⚠️ **Risk:** ${riskData.risk || "Unknown"}
+
+🔗 **Source:** ${window.location.href}
+                `,
+                timestamp: new Date()
+            }]
+        })
+    });
+}
+</script>
+
+</body>
+</html>
